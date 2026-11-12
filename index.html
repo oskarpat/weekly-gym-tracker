@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gym Tracker</title>
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=Oswald:wght@500;600&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div class="app">
+      <header class="header">
+        <div>
+          <p class="eyebrow">Weekly log</p>
+          <h1>Gym Tracker</h1>
+        </div>
+        <div class="week-nav">
+          <button type="button" id="prev-week" aria-label="Previous week">‹</button>
+          <div class="week-label">
+            <strong id="week-title">This week</strong>
+            <span id="week-range"></span>
+          </div>
+          <button type="button" id="next-week" aria-label="Next week">›</button>
+        </div>
+      </header>
+
+      <section class="stats" id="stats"></section>
+
+      <main class="days" id="days"></main>
+    </div>
+
+    <dialog id="entry-dialog">
+      <form id="entry-form" method="dialog">
+        <h2 id="dialog-title">Add exercise</h2>
+        <p class="dialog-day" id="dialog-day"></p>
+
+        <label>
+          Exercise
+          <input
+            id="exercise-name"
+            name="name"
+            list="exercise-presets"
+            placeholder="Bench press"
+            required
+            autocomplete="off"
+          />
+        </label>
+        <datalist id="exercise-presets">
+          <option value="Bench press"></option>
+          <option value="Squat"></option>
+          <option value="Deadlift"></option>
+          <option value="Overhead press"></option>
+          <option value="Barbell row"></option>
+          <option value="Pull-up"></option>
+          <option value="Lat pulldown"></option>
+          <option value="Leg press"></option>
+          <option value="Romanian deadlift"></option>
+          <option value="Dumbbell curl"></option>
+          <option value="Tricep pushdown"></option>
+          <option value="Plank"></option>
+        </datalist>
+
+        <div class="field-row">
+          <label>
+            Sets
+            <input id="exercise-sets" name="sets" type="number" min="1" max="50" value="3" required />
+          </label>
+          <label>
+            Reps
+            <input id="exercise-reps" name="reps" type="number" min="1" max="100" value="8" required />
+          </label>
+          <label>
+            Weight (kg)
+            <input id="exercise-weight" name="weight" type="number" min="0" step="0.5" placeholder="0" />
+          </label>
+        </div>
+
+        <label>
+          Notes
+          <input id="exercise-notes" name="notes" placeholder="Optional" />
+        </label>
+
+        <div class="dialog-actions">
+          <button type="button" class="ghost" id="cancel-entry">Cancel</button>
+          <button type="submit" class="primary">Save</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script src="app.js"></script>
+  </body>
+</html>
