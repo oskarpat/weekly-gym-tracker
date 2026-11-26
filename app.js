@@ -1,6 +1,90 @@
 const STORAGE_KEY = "gym-tracker-v1";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+const SPLIT = [
+  {
+    name: "Push",
+    focus: "Chest, shoulders, triceps",
+    exercises: [
+      { name: "Bench press", sets: 4, reps: 6 },
+      { name: "Overhead press", sets: 3, reps: 8 },
+      { name: "Incline dumbbell press", sets: 3, reps: 10 },
+      { name: "Lateral raise", sets: 3, reps: 12 },
+      { name: "Tricep pushdown", sets: 3, reps: 12 },
+      { name: "Overhead tricep extension", sets: 3, reps: 12 },
+    ],
+  },
+  {
+    name: "Pull",
+    focus: "Back, rear delts, biceps",
+    exercises: [
+      { name: "Deadlift", sets: 3, reps: 5 },
+      { name: "Pull-up", sets: 3, reps: 8 },
+      { name: "Seated cable row", sets: 3, reps: 10 },
+      { name: "Face pull", sets: 3, reps: 15 },
+      { name: "Dumbbell curl", sets: 3, reps: 10 },
+      { name: "Hammer curl", sets: 3, reps: 12 },
+    ],
+  },
+  {
+    name: "Legs",
+    focus: "Quads, hamstrings, glutes, calves",
+    exercises: [
+      { name: "Squat", sets: 4, reps: 6 },
+      { name: "Romanian deadlift", sets: 3, reps: 8 },
+      { name: "Leg press", sets: 3, reps: 10 },
+      { name: "Walking lunge", sets: 3, reps: 10 },
+      { name: "Lying leg curl", sets: 3, reps: 12 },
+      { name: "Standing calf raise", sets: 4, reps: 12 },
+    ],
+  },
+  {
+    name: "Push",
+    focus: "Chest, shoulders, triceps",
+    exercises: [
+      { name: "Incline bench press", sets: 4, reps: 8 },
+      { name: "Dumbbell shoulder press", sets: 3, reps: 10 },
+      { name: "Chest fly", sets: 3, reps: 12 },
+      { name: "Cable lateral raise", sets: 3, reps: 15 },
+      { name: "Dip", sets: 3, reps: 8 },
+      { name: "Skull crusher", sets: 3, reps: 10 },
+    ],
+  },
+  {
+    name: "Pull",
+    focus: "Back, rear delts, biceps",
+    exercises: [
+      { name: "Lat pulldown", sets: 4, reps: 8 },
+      { name: "Barbell row", sets: 3, reps: 8 },
+      { name: "Single-arm dumbbell row", sets: 3, reps: 10 },
+      { name: "Rear delt fly", sets: 3, reps: 15 },
+      { name: "EZ-bar curl", sets: 3, reps: 10 },
+      { name: "Reverse curl", sets: 3, reps: 12 },
+    ],
+  },
+  {
+    name: "Legs",
+    focus: "Quads, hamstrings, glutes, calves",
+    exercises: [
+      { name: "Front squat", sets: 4, reps: 8 },
+      { name: "Hip thrust", sets: 3, reps: 10 },
+      { name: "Bulgarian split squat", sets: 3, reps: 8 },
+      { name: "Leg extension", sets: 3, reps: 12 },
+      { name: "Seated leg curl", sets: 3, reps: 12 },
+      { name: "Seated calf raise", sets: 4, reps: 12 },
+    ],
+  },
+  {
+    name: "Rest",
+    focus: "Recover for next Push day",
+    exercises: [],
+  },
+];
+
+function splitFor(date) {
+  return SPLIT[(date.getDay() + 6) % 7];
+}
+
 const daysEl = document.getElementById("days");
 const statsEl = document.getElementById("stats");
 const weekTitleEl = document.getElementById("week-title");
@@ -105,6 +189,31 @@ function deleteEntry(date, id) {
   render();
 }
 
+function addFromPlan(date, exercise, { persist = true } = {}) {
+  const key = isoDate(date);
+  const list = [...entriesFor(key)];
+  if (list.some((item) => item.name.toLowerCase() === exercise.name.toLowerCase())) return;
+  list.push({
+    id: crypto.randomUUID(),
+    name: exercise.name,
+    sets: exercise.sets,
+    reps: exercise.reps,
+    weight: null,
+    notes: "",
+  });
+  data.days[key] = list;
+  if (persist) {
+    save();
+    render();
+  }
+}
+
+function fillPlan(date) {
+  splitFor(date).exercises.forEach((exercise) => addFromPlan(date, exercise, { persist: false }));
+  save();
+  render();
+}
+
 function renderStats(dates) {
   const all = dates.flatMap((date) => entriesFor(isoDate(date)));
   const trainedDays = dates.filter((date) => entriesFor(isoDate(date)).length).length;
@@ -140,6 +249,9 @@ function render() {
     .map((date) => {
       const key = isoDate(date);
       const entries = entriesFor(key);
+      const plan = splitFor(date);
+      const loggedNames = new Set(entries.map((item) => item.name.toLowerCase()));
+      const missing = plan.exercises.filter((item) => !loggedNames.has(item.name.toLowerCase()));
       const entryHtml = entries.length
         ? entries
             .map(
@@ -161,20 +273,80 @@ function render() {
           `
             )
             .join("")
-        : `<p class="empty">Rest day — or add a lift.</p>`;
+        : `<p class="empty">${escapeHtml(plan.focus)}</p>`;
+
+      const suggestedHtml = missing.length
+        ? `
+          <div class="plan">
+            <div class="plan-head">
+              <span>Proposed ${escapeHtml(plan.name)} workout</span>
+              <button type="button" class="text-btn" data-fill="${key}">Use this workout</button>
+            </div>
+            <ul>
+              ${missing
+                .map(
+                  (item) => `
+                <li>
+                  <span>${escapeHtml(item.name)} · ${item.sets} × ${item.reps}</span>
+                  <button type="button" class="icon-btn" data-suggest="${key}:${escapeHtml(item.name)}" aria-label="Add ${item.name}">+</button>
+                </li>
+              `
+                )
+                .join("")}
+            </ul>
+          </div>
+        `
+        : "";
 
       return `
         <section class="day${isSameDay(date, today) ? " today" : ""}">
           <div class="day-head">
-            <h2>${date.toLocaleDateString(undefined, { weekday: "long" })}</h2>
+            <div>
+              <h2>${date.toLocaleDateString(undefined, { weekday: "long" })}</h2>
+              <p class="split-tag">${escapeHtml(plan.name)}</p>
+            </div>
             <time datetime="${key}">${date.toLocaleDateString(undefined, { month: "short", day: "numeric" })}</time>
           </div>
           <div class="entries">${entryHtml}</div>
+          ${suggestedHtml}
           <button class="add-btn" data-add="${key}">+ Add exercise</button>
         </section>
       `;
     })
     .join("");
+
+  bindDayActions();
+}
+
+function bindDayActions() {
+  daysEl.querySelectorAll("[data-add]").forEach((btn) => {
+    btn.addEventListener("click", () => openDialog(new Date(`${btn.dataset.add}T00:00:00`)));
+  });
+  daysEl.querySelectorAll("[data-edit]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const [dateKey, id] = btn.dataset.edit.split(":");
+      const entry = entriesFor(dateKey).find((item) => item.id === id);
+      openDialog(new Date(`${dateKey}T00:00:00`), entry);
+    });
+  });
+  daysEl.querySelectorAll("[data-delete]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const [dateKey, id] = btn.dataset.delete.split(":");
+      deleteEntry(new Date(`${dateKey}T00:00:00`), id);
+    });
+  });
+  daysEl.querySelectorAll("[data-fill]").forEach((btn) => {
+    btn.addEventListener("click", () => fillPlan(new Date(`${btn.dataset.fill}T00:00:00`)));
+  });
+  daysEl.querySelectorAll("[data-suggest]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const [dateKey, ...nameParts] = btn.dataset.suggest.split(":");
+      const date = new Date(`${dateKey}T00:00:00`);
+      const name = nameParts.join(":");
+      const exercise = splitFor(date).exercises.find((item) => item.name === name);
+      if (exercise) addFromPlan(date, exercise);
+    });
+  });
 }
 
 function escapeHtml(value) {
@@ -197,23 +369,6 @@ document.getElementById("next-week").addEventListener("click", () => {
 
 document.getElementById("cancel-entry").addEventListener("click", () => dialog.close());
 
-daysEl.addEventListener("click", (event) => {
-  const add = event.target.closest("[data-add]");
-  const edit = event.target.closest("[data-edit]");
-  const remove = event.target.closest("[data-delete]");
-
-  if (add) {
-    openDialog(new Date(`${add.dataset.add}T00:00:00`));
-  } else if (edit) {
-    const [dateKey, id] = edit.dataset.edit.split(":");
-    const entry = entriesFor(dateKey).find((item) => item.id === id);
-    openDialog(new Date(`${dateKey}T00:00:00`), entry);
-  } else if (remove) {
-    const [dateKey, id] = remove.dataset.delete.split(":");
-    deleteEntry(new Date(`${dateKey}T00:00:00`), id);
-  }
-});
-
 form.addEventListener("submit", (event) => {
   event.preventDefault();
   upsertEntry(editing.date, {
@@ -225,5 +380,9 @@ form.addEventListener("submit", (event) => {
   });
   dialog.close();
 });
+
+const presetList = document.getElementById("exercise-presets");
+const uniqueNames = [...new Set(SPLIT.flatMap((day) => day.exercises.map((item) => item.name)))];
+presetList.innerHTML = uniqueNames.map((name) => `<option value="${escapeHtml(name)}"></option>`).join("");
 
 render();
