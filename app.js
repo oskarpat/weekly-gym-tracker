@@ -1,8 +1,14 @@
 const STORAGE_KEY = "gym-tracker-v1";
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 function log(...args) {
   console.info("[gym-tracker]", ...args);
+}
+
+/** Calendar-day arithmetic (DST-safe). Avoid raw 24h millisecond offsets. */
+function addDays(date, days) {
+  const d = new Date(date);
+  d.setDate(d.getDate() + days);
+  return d;
 }
 
 const SPLIT = [
@@ -119,13 +125,13 @@ function isoDate(date) {
 }
 
 function formatRange(start) {
-  const end = new Date(start.getTime() + 6 * DAY_MS);
+  const end = addDays(start, 6);
   const opts = { month: "short", day: "numeric" };
   return `${start.toLocaleDateString(undefined, opts)} – ${end.toLocaleDateString(undefined, opts)}`;
 }
 
 function weekDates(start) {
-  return Array.from({ length: 7 }, (_, i) => new Date(start.getTime() + i * DAY_MS));
+  return Array.from({ length: 7 }, (_, i) => addDays(start, i));
 }
 
 function load() {
@@ -285,7 +291,7 @@ function renderStats(dates) {
 function renderBodyWeight() {
   const weekKey = isoDate(weekStart);
   const current = weekWeight(weekKey);
-  const previous = weekWeight(isoDate(new Date(weekStart.getTime() - 7 * DAY_MS)));
+  const previous = weekWeight(isoDate(addDays(weekStart, -7)));
   const delta = formatDelta(current, previous);
   const status =
     current === null
@@ -464,12 +470,12 @@ function escapeHtml(value) {
 }
 
 document.getElementById("prev-week").addEventListener("click", () => {
-  weekStart = new Date(weekStart.getTime() - 7 * DAY_MS);
+  weekStart = startOfWeek(addDays(weekStart, -7));
   render();
 });
 
 document.getElementById("next-week").addEventListener("click", () => {
-  weekStart = new Date(weekStart.getTime() + 7 * DAY_MS);
+  weekStart = startOfWeek(addDays(weekStart, +7));
   render();
 });
 
