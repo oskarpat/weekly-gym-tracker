@@ -1,0 +1,17 @@
+{
+  "name": "Gym tracker",
+  "install": "python3 -c 'import http.server'",
+  "terminals": [
+    {
+      "name": "web",
+      "command": "python3 -m http.server 8765",
+      "description": "Static gym tracker at http://127.0.0.1:8765/. Reload after HTML, CSS, or JS changes."
+    }
+  ],
+  "ports": [
+    {
+      "name": "web",
+      "port": 8765
+    }
+  ]
+}
