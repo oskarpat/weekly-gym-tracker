@@ -1,0 +1,25 @@
+---
+description: Require unit tests with at least 80% coverage
+alwaysApply: true
+---
+
+# Unit test coverage
+
+- When you add or change application logic, add or update unit tests for that behavior.
+- Keep overall unit-test coverage at **80% or higher**. Do not merge or finish work that drops coverage below 80%.
+- Prefer testing pure logic (week math, plan selection, storage helpers) over brittle DOM-only checks.
+- Prefer the project's existing stack and test setup. Do not add a new test framework or coverage tool unless the user explicitly asks or you have asked and they agreed.
+- If there is no test runner yet, still write the tests in a form that can run once a runner is chosen, or ask before introducing one.
+
+```javascript
+// ❌ BAD — change core logic with no tests
+function weekKey(date) {
+  /* new edge-case handling */
+}
+
+// ✅ GOOD — cover the behavior and keep coverage ≥ 80%
+function weekKey(date) {
+  /* new edge-case handling */
+}
+// tests: current week, week boundaries, invalid input
+```
