@@ -1,0 +1,20 @@
+---
+description: Use the project logger and do not add third-party libraries without asking
+alwaysApply: true
+---
+
+# Logging and dependencies
+
+- Use this project's existing logging utility for all logs. Do not add `console.log`/`console.error` (or a new logger) when a shared helper already exists.
+- If no logging helper exists yet, add a small local one and reuse it — do not pull in a logging library.
+- Never add a new third-party library (npm, CDN scripts, fonts beyond what is already in the repo, etc.) unless the user explicitly asks or you have asked and they agreed.
+- Prefer the current stack: plain HTML, CSS, and JavaScript with browser `localStorage`.
+
+```javascript
+// ❌ BAD — ad-hoc logging and a new dependency
+console.log("saved", entry);
+import { createLogger } from "pino";
+
+// ✅ GOOD — reuse the project logger; keep the stack as-is
+log("saved", entry);
+```
