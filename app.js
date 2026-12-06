@@ -1,5 +1,15 @@
 const STORAGE_KEY = "gym-tracker-v1";
-const DAY_MS = 24 * 60 * 60 * 1000;
+
+function log(...args) {
+  console.info("[gym-tracker]", ...args);
+}
+
+/** Calendar-day arithmetic (DST-safe). Avoid raw 24h millisecond offsets. */
+function addDays(date, days) {
+  const d = new Date(date);
+  d.setDate(d.getDate() + days);
+  return d;
+}
 
 const SPLIT = [
   {
@@ -87,6 +97,7 @@ function splitFor(date) {
 
 const daysEl = document.getElementById("days");
 const statsEl = document.getElementById("stats");
+const bodyWeightEl = document.getElementById("body-weight");
 const weekTitleEl = document.getElementById("week-title");
 const weekRangeEl = document.getElementById("week-range");
 const dialog = document.getElementById("entry-dialog");
@@ -114,25 +125,64 @@ function isoDate(date) {
 }
 
 function formatRange(start) {
-  const end = new Date(start.getTime() + 6 * DAY_MS);
+  const end = addDays(start, 6);
   const opts = { month: "short", day: "numeric" };
   return `${start.toLocaleDateString(undefined, opts)} – ${end.toLocaleDateString(undefined, opts)}`;
 }
 
 function weekDates(start) {
-  return Array.from({ length: 7 }, (_, i) => new Date(start.getTime() + i * DAY_MS));
+  return Array.from({ length: 7 }, (_, i) => addDays(start, i));
 }
 
 function load() {
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || { days: {} };
+    const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+    return {
+      days: parsed.days || {},
+      weights: parsed.weights || {},
+    };
   } catch {
-    return { days: {} };
+    return { days: {}, weights: {} };
   }
 }
 
 function save() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  log("saved", { days: Object.keys(data.days).length, weights: Object.keys(data.weights).length });
+}
+
+function weekWeight(weekKey) {
+  const value = data.weights[weekKey];
+  return value === undefined || value === null || value === "" ? null : Number(value);
+}
+
+function formatWeight(value) {
+  return Number.isInteger(value) ? String(value) : String(value);
+}
+
+function formatDelta(current, previous) {
+  if (current === null || previous === null) return null;
+  const delta = Math.round((current - previous) * 10) / 10;
+  if (delta === 0) return { text: "No change vs last week", className: "delta-flat" };
+  const sign = delta > 0 ? "+" : "";
+  return {
+    text: `${sign}${formatWeight(delta)} kg vs last week`,
+    className: delta > 0 ? "delta-up" : "delta-down",
+  };
+}
+
+function saveWeekWeight(weekKey, weight) {
+  data.weights[weekKey] = weight;
+  save();
+  log("week weight saved", { week: weekKey, weight });
+  render();
+}
+
+function clearWeekWeight(weekKey) {
+  delete data.weights[weekKey];
+  save();
+  log("week weight cleared", { week: weekKey });
+  render();
 }
 
 function entriesFor(dateKey) {
@@ -238,11 +288,73 @@ function renderStats(dates) {
   `;
 }
 
+function renderBodyWeight() {
+  const weekKey = isoDate(weekStart);
+  const current = weekWeight(weekKey);
+  const previous = weekWeight(isoDate(addDays(weekStart, -7)));
+  const delta = formatDelta(current, previous);
+  const status =
+    current === null
+      ? "Not logged this week"
+      : `${formatWeight(current)} kg logged`;
+
+  bodyWeightEl.innerHTML = `
+    <div class="body-weight-head">
+      <h2 id="body-weight-title">Body weight</h2>
+      <p class="body-weight-meta">
+        ${escapeHtml(status)}${
+          delta ? ` · <span class="${delta.className}">${escapeHtml(delta.text)}</span>` : ""
+        }
+      </p>
+    </div>
+    <form class="body-weight-form" id="body-weight-form">
+      <label>
+        Weekly weight (kg)
+        <input
+          id="body-weight-input"
+          name="weight"
+          type="number"
+          min="1"
+          max="400"
+          step="0.1"
+          inputmode="decimal"
+          placeholder="e.g. 78.5"
+          value="${current === null ? "" : escapeHtml(formatWeight(current))}"
+          required
+        />
+      </label>
+      <div class="body-weight-actions">
+        <button type="submit" class="primary">${current === null ? "Save weight" : "Update"}</button>
+        ${
+          current === null
+            ? ""
+            : `<button type="button" class="ghost" id="clear-body-weight">Clear</button>`
+        }
+      </div>
+    </form>
+  `;
+
+  const weightForm = document.getElementById("body-weight-form");
+  weightForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const input = document.getElementById("body-weight-input");
+    const weight = Number(input.value);
+    if (!Number.isFinite(weight) || weight <= 0) return;
+    saveWeekWeight(weekKey, weight);
+  });
+
+  const clearBtn = document.getElementById("clear-body-weight");
+  if (clearBtn) {
+    clearBtn.addEventListener("click", () => clearWeekWeight(weekKey));
+  }
+}
+
 function render() {
   const dates = weekDates(weekStart);
   weekTitleEl.textContent = isThisWeek(weekStart) ? "This week" : "Week of";
   weekRangeEl.textContent = formatRange(weekStart);
   renderStats(dates);
+  renderBodyWeight();
   const today = new Date();
 
   daysEl.innerHTML = dates
@@ -358,12 +470,12 @@ function escapeHtml(value) {
 }
 
 document.getElementById("prev-week").addEventListener("click", () => {
-  weekStart = new Date(weekStart.getTime() - 7 * DAY_MS);
+  weekStart = startOfWeek(addDays(weekStart, -7));
   render();
 });
 
 document.getElementById("next-week").addEventListener("click", () => {
-  weekStart = new Date(weekStart.getTime() + 7 * DAY_MS);
+  weekStart = startOfWeek(addDays(weekStart, +7));
   render();
 });
 

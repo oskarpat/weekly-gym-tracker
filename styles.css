@@ -123,6 +123,76 @@ h1 {
   font-family: Oswald, sans-serif;
 }
 
+.body-weight {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 16px 18px;
+  margin-bottom: 20px;
+  box-shadow: var(--shadow);
+}
+
+.body-weight-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: baseline;
+  margin-bottom: 14px;
+}
+
+.body-weight-head h2 {
+  margin: 0;
+  font-family: Oswald, sans-serif;
+  font-size: 20px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.body-weight-meta {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.body-weight-meta .delta-up {
+  color: #ff8f8f;
+}
+
+.body-weight-meta .delta-down {
+  color: var(--accent);
+}
+
+.body-weight-meta .delta-flat {
+  color: var(--muted);
+}
+
+.body-weight-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: end;
+}
+
+.body-weight-form label {
+  flex: 1 1 160px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.body-weight-form input {
+  margin-top: 6px;
+}
+
+.body-weight-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.body-weight-actions .ghost {
+  border: 1px solid var(--line);
+}
+
 .days {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
